@@ -17,7 +17,7 @@ if os.getenv("GROQ_API_KEY"):
     from groq import AsyncGroq
     llm = AsyncGroq()
 
-DATA = json.loads((ROOT / "data.json").read_text())
+DATA = json.loads((ROOT / "data.json").read_text(encoding="utf-8"))
 app = FastAPI(title="SetuCare Support")
 
 def load():
@@ -61,7 +61,7 @@ async def ask_llm(message, c, memories, fix, use_memory, history):
     system = ("You support staff who use SetuCare, a rural referral platform. Never give medical advice "
               "or ask for patient details. Offer only suggest_only_this_fix; if it is null, say a human will take over. "
               "If memory is given, start your reply with one sentence naming the user, their device and the fixes in failed_before, then give the fix. Do not re-ask known facts. "
-              'Reply as JSON: {"reply": str, "frustration": int 0-10, "new_env": {key: value}}. '
+              'Write reply in the language of the user message (English, Telugu or Hindi). Reply as JSON: {"reply": str, "frustration": int 0-10, "new_env": {key: value}}. '
               "new_env holds only environment facts stated in this message. Context: " + json.dumps(context))
     r = await llm.chat.completions.create(
         model=MODEL, response_format={"type": "json_object"},
@@ -172,3 +172,25 @@ def get_referrals():
 def put_referrals(items: list[dict]):
     REFS.write_text(json.dumps(items), encoding="utf-8")
     return {"saved": len(items)}
+
+class Ask(BaseModel):
+    role: str
+    language: str
+    message: str
+    history: list[dict] = []
+
+@app.post("/api/ask")
+async def ask(q: Ask):
+    if not llm:
+        raise HTTPException(503, "AI is not configured")
+    system = (f"You are the SetuCare help assistant. The user is: {q.role[:40]}. Answer briefly in {q.language[:20]}. "
+              "SetuCare tracks rural referrals: clinic registration, lab results, doctor approval, hospital arrival by pass code, "
+              "specialist consultation, follow-up. No diagnosis, prescriptions or invented appointments; send medical questions "
+              "to a doctor, and for emergencies say to call 108. Do not ask for patient identifiers.")
+    past = [{"role": "assistant" if m.get("role") == "assistant" else "user", "content": str(m.get("content", ""))[:600]} for m in q.history[-6:]]
+    try:
+        r = await llm.chat.completions.create(model=MODEL, messages=[{"role": "system", "content": system}, *past, {"role": "user", "content": q.message[:600]}])
+    except Exception as e:
+        print("LLM error:", e)
+        raise HTTPException(502, "AI is busy")
+    return {"reply": r.choices[0].message.content}

@@ -82,4 +82,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  save()});
 draw();
 fetch('/api/referrals').then(r=>r.json()).then(x=>{if(x.length)db=x;let late=false;db.forEach(r=>{if(r.status=='REFERRED'&&r.due<Date.now()){r.status='OVERDUE_ESCALATED';late=true}});late?save():draw()}).catch(()=>{});
-</script></body></html>
+</script><style>#bot{position:fixed;right:16px;bottom:16px;z-index:8;text-align:right}#panel{display:none;width:min(340px,90vw);background:#fff;border:2px solid #102B3C;border-radius:14px;padding:10px;text-align:left;margin-bottom:8px}#msgs{height:240px;overflow:auto;white-space:pre-wrap}#panel input,#panel select{width:100%;margin-top:6px}#lang{position:absolute;top:12px;right:12px;z-index:2}</style>
+<select id="lang" aria-label="Language"><option value="0">English</option><option value="1">తెలుగు</option><option value="2">हिन्दी</option></select>
+<div id="bot"><div id="panel"><select id="role" aria-label="I am"><option>Patient or caregiver</option><option>PHC nurse or doctor</option><option>Lab technician</option><option>Hospital reception</option><option>Specialist doctor</option><option>ASHA / ANM worker</option><option>Administrator</option></select><div id="msgs"></div><input id="q" aria-label="Question"><button id="send">➤</button></div><button id="open">💬 AI Help</button></div>
+<script>
+(()=>{const W=Object.fromEntries("Village clinic|గ్రామ క్లినిక్|ग्राम क्लिनिक\nLaboratory|ప్రయోగశాల|प्रयोगशाला\nReception|రిసెప్షన్|रिसेप्शन\nSpecialist|స్పెషలిస్ట్|विशेषज्ञ\nFollow-up|ఫాలో-అప్|फॉलो-अप\nSupport|సహాయం|सहायता\nPatient name|రోగి పేరు|मरीज़ का नाम\nAge|వయస్సు|उम्र\nVillage|గ్రామం|गाँव\nMobile (with 91)|మొబైల్ (91తో)|मोबाइल (91 के साथ)\nRegister|నమోదు చేయండి|पंजीकरण करें\nCheck risk|ప్రమాదం తనిఖీ|जोखिम जाँचें\nOral lesion|నోటి పుండు|मुँह का घाव\nWaiting for doctor approval|డాక్టర్ ఆమోదం కోసం|डॉक्टर की मंज़ूरी बाकी\nDoctor approves referral|డాక్టర్ ఆమోదం|डॉक्टर मंज़ूरी दें\nVerify arrival|రాకను ధృవీకరించండి|आगमन सत्यापित करें\nRecord consultation|సంప్రదింపు నమోదు|परामर्श दर्ज करें\nRecord follow-up call|కాల్ నమోదు|कॉल दर्ज करें\nSimulate missed deadline|గడువు దాటినట్లు చూపు|समय-सीमा चूकना दिखाएँ\nShow patient pass|రోగి పాస్ చూపు|मरीज़ पास दिखाएँ\nNo patients at this step.|ఈ దశలో రోగులు లేరు.|इस चरण में कोई मरीज़ नहीं।\nGet help with this screen|ఈ స్క్రీన్‌పై సహాయం|इस स्क्रीन पर मदद लें\nreferrals|రిఫరల్స్|रेफ़रल\nreached hospital|ఆసుపత్రికి చేరారు|अस्पताल पहुँचे\noverdue|గడువు దాటినవి|समय-सीमा पार\nRegistered|నమోదైంది|पंजीकृत\nReferred|రిఫర్ చేశారు|रेफ़र किया\nArrived|చేరుకున్నారు|पहुँचे\nConsulted|సంప్రదించారు|परामर्श हुआ".split('\n').map(l=>{const p=l.split('|');return[p[0],p]}));
+const $=s=>document.querySelector(s),lang=$('#lang');let hist=[];
+try{lang.value=localStorage.getItem('lang')||'0'}catch(e){}
+function walk(){const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode()){if(n.parentElement.closest('#bot,#lang,script'))continue;const en=n._en??n.nodeValue,k=en.trim();if(!W[k])continue;n._en=en;const o=n.parentElement;if(o.tagName=='OPTION'&&!o.hasAttribute('value'))o.value=k;const v=en.replace(k,W[k][+lang.value]);if(n.nodeValue!=v)n.nodeValue=v}}
+new MutationObserver(walk).observe(document.body,{childList:true,subtree:true});
+lang.onchange=()=>{try{localStorage.setItem('lang',lang.value)}catch(e){}walk()};walk();
+const add=(who,t)=>{const d=document.createElement('p');d.textContent=who+': '+t;$('#msgs').append(d);d.scrollIntoView()};
+async function send(){const m=$('#q').value.trim();if(!m||$('#send').disabled)return;$('#q').value='';add('You',m);$('#send').disabled=true;
+try{const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:$('#role').value,language:['English','Telugu','Hindi'][+lang.value],message:m,history:hist})});if(!r.ok)throw 0;const x=await r.json();add('SetuCare',x.reply);hist.push({role:'user',content:m},{role:'assistant',content:x.reply})}catch(e){add('SetuCare','AI is unavailable. Please try again.')}$('#send').disabled=false}
+$('#send').onclick=send;$('#q').onkeydown=e=>{if(e.key=='Enter')send()};
+$('#open').onclick=()=>{const p=$('#panel');p.style.display=p.style.display=='block'?'none':'block'}})();
+</script>
+</body></html>
