@@ -194,3 +194,10 @@ async def ask(q: Ask):
         print("LLM error:", e)
         raise HTTPException(502, "AI is busy")
     return {"reply": r.choices[0].message.content}
+    @app.get("/logo.png")
+def logo():
+    return FileResponse(ROOT / "static/logo.png")
+
+@app.get("/favicon.ico")
+def favicon():
+    return FileResponse(ROOT / "static/logo.png")
