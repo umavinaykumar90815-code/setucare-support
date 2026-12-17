@@ -1,0 +1,15 @@
+{"topics": {"qr": ["qr", "scan", "pass", "camera"], "sync": ["sync", "offline", "upload", "pending", "network"]},
+ "fixes": {
+  "relogin": {"topic": "sync", "title": "Log out and log in", "text": "Check the pending count, keep the app data, then log out and log in again."},
+  "retry": {"topic": "sync", "title": "Manual sync on strong network", "text": "Move to a stronger network and tap Sync now."},
+  "queue": {"topic": "sync", "title": "Retry the stuck record", "text": "Open Pending sync, find the record marked with an error, correct the field and retry only that one."},
+  "bright": {"topic": "qr", "title": "Raise screen brightness", "text": "Raise the brightness on the patient's phone and clean the camera lens."},
+  "permission": {"topic": "qr", "title": "Reset camera permission", "text": "In browser site settings, allow Camera for SetuCare and reload."},
+  "manual": {"topic": "qr", "title": "Manual referral ID lookup", "text": "Use Referral ID lookup, type the SETU number and verify identity as usual."}},
+ "customers": {
+  "sunitha": {"name": "Sunitha", "role": "Staff nurse, PHC Madhira (demo persona)", "topic": "sync", "frustration": 5, "failed": ["relogin", "retry"],
+   "env": {"device": "Android tablet", "browser": "Chrome", "app_version": "0.9.2", "plan": "Small clinic", "network": "weak mobile data"},
+   "notes": ["Ticket 1: Sunitha's offline registrations stayed pending. Logging out and in FAILED.", "Ticket 2: sync pending again. Manual sync on a strong network FAILED. She was frustrated."]},
+  "ravi": {"name": "Ravi", "role": "Reception, partner hospital (demo persona)", "topic": "qr", "frustration": 3, "failed": ["bright"],
+   "env": {"device": "Windows desktop with webcam", "browser": "Edge", "app_version": "0.9.2", "plan": "Hospital"},
+   "notes": ["Ticket 1: Ravi could not scan a Priority QR Pass. Raising brightness FAILED."]}}}

@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SetuCare</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#F1F5F9;color:#102B3C}
+header{background:#102B3C;color:#fff;padding:12px 20px}h1{margin:0;font-size:24px}nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px}
+button,input,select{font:inherit;padding:8px 10px;border-radius:6px;border:1px solid #087F73}button{background:#087F73;color:#fff;cursor:pointer}nav button{background:#fff;color:#102B3C}nav button.on{background:#102B3C;color:#83F2C6}
+main{padding:0 20px 20px;max-width:1000px}.card{background:#fff;border-radius:8px;padding:12px;margin:8px 0;border-left:5px solid #087F73}.High{border-color:#DC2626}.Moderate{border-color:#D97706}
+label{display:inline-block;margin:4px 8px 4px 0}iframe{width:100%;height:80vh;border:0}
+#pass{position:fixed;inset:0;background:#102B3Ccc;display:grid;place-items:center;z-index:9;overflow:auto}.ticket{background:#fff;padding:24px;border-radius:18px;text-align:center;max-width:320px;border-top:10px solid #087F73}#qr{display:flex;justify-content:center;margin:12px}
+</style><link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;600;800&family=Anek+Telugu:wght@800&display=swap" rel="stylesheet"><style>/*skin*/
+:root{--navy:#102B3C;--teal:#087F73;--mint:#83F2C6;--paper:#EEF5F4;--line:#CFE0DD}
+body{font-family:'Anek Latin',system-ui,sans-serif;background:var(--paper)}
+header{position:relative;padding:28px max(20px,calc(50% - 540px)) 56px;background:var(--navy);overflow:hidden}
+header h1{font-size:clamp(36px,6vw,60px);line-height:1;font-weight:800}
+header h1::after{content:" సేతు";font-family:'Anek Telugu',sans-serif;color:var(--mint);font-size:.55em}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30px;border-top:4px solid var(--mint);background:radial-gradient(ellipse 34px 26px at 50% 100%,var(--paper) 96%,transparent) 0 0/84px 100% repeat-x}
+nav,main{max-width:1120px;margin:auto}
+nav{position:relative;flex-wrap:nowrap;overflow-x:auto;justify-content:space-between;padding-top:18px}
+nav button,nav button.on{flex:1;min-width:112px;background:none;border:0;border-top:3px solid var(--line);border-radius:0;color:var(--navy);font-weight:600;position:relative;padding-top:16px}
+nav button::before{content:"";position:absolute;top:-9px;left:calc(50% - 8px);width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid var(--teal)}
+nav button.on{border-top-color:var(--teal);color:var(--teal);font-weight:800}
+nav button.on::before{background:var(--teal);box-shadow:0 0 0 5px var(--mint)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0;border-block:2px solid var(--navy)}
+.stats div{padding:10px 4px}.stats b{display:block;font-size:34px;line-height:1.1}
+form{background:#fff;border-radius:14px;padding:16px;margin:12px 0}
+input{border:1px solid var(--line);background:#fff;color:var(--navy)}
+button{font-weight:600}button:focus-visible,input:focus-visible{outline:3px solid #D97706;outline-offset:2px}
+.card{border:1px solid var(--line);border-left:8px solid var(--teal);border-radius:4px 18px 18px 4px;padding:16px 20px;margin:12px 0}
+.card.High{border-left-color:#DC2626}.card.Moderate{border-left-color:#D97706}.card b{font-size:20px}
+.bridge{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0;font-size:13px}
+.bridge span{border-top:5px solid var(--line);padding-top:4px;color:#607580}
+.bridge span.done{border-color:var(--teal);color:var(--navy);font-weight:600}
+iframe{border-radius:14px;margin-top:16px;background:#fff}
+@media(max-width:600px){.stats b{font-size:24px}}
+</style></head><body><header><h1>SetuCare</h1>Every Referral Connected. Demo data only.</header><nav></nav><main></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const TABS=['Village clinic','Laboratory','Reception','Specialist','Follow-up','Support'],KEY='setucare';
+let db=[];try{db=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+let tab=0,help='';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}fetch('/api/referrals',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(db)}).catch(()=>{});draw()};
+const field=(n,l,t='text')=>`<label>${l}<br><input name="${n}" type="${t}" step="any" required></label>`;
+function risk(v){const f=[];
+ if(v.oral)f.push(['High','Oncology','Suspicious oral lesion']);
+ if(v.cr>=2)f.push(['High','Nephrology','Raised creatinine']);
+ if(v.bp>=180)f.push(['High','Cardiology','Very high systolic BP']);
+ if(v.hb<8)f.push(['High','General Medicine','Low hemoglobin']);
+ if(v.sugar>=250)f.push(['Moderate','General Medicine','High fasting sugar']);
+ return{level:f[0]?f[0][0]:'Routine',dept:f[0]?f[0][1]:'General Medicine',flags:f.map(x=>x[2])}}
+const card=(r,extra='')=>`<div class="card ${r.level||''}"><b>${esc(r.id)} ${esc(r.name)}</b>, ${esc(r.age)}, ${esc(r.village)}<div class="bridge">${['Registered','Referred','Arrived','Consulted'].map((t,n)=>`<span class="${n<=({REGISTERED:0,AWAITING_DOCTOR:0,REFERRED:1,OVERDUE_ESCALATED:1,ARRIVED_VERIFIED:2,CONSULTATION_COMPLETED:3})[r.status]?'done':''}">${t}</span>`).join('')}</div>Status: ${r.status}${r.level?`<br>${r.level} risk, ${r.dept}. ${r.flags.join(', ')}`:''}${r.note?'<br>Specialist note: '+esc(r.note):''}${r.due&&['REFERRED','OVERDUE_ESCALATED'].includes(r.status)?'<br>Follow up by '+new Date(r.due).toLocaleDateString('en-IN'):''}${(r.calls||[]).map(c=>'<br>Call logged. Barrier: '+esc(c)).join('')}<br>${extra}</div>`;
+const list=(st,extra)=>db.filter(r=>st.includes(r.status)).map(r=>card(r,extra(r))).join('')||'<p>No patients at this step.</p>';
+const btn=(r,a,t)=>`<button data-a="${a}" data-id="${r.id}">${t}</button> `;
+function draw(){
+ $('nav').innerHTML=TABS.map((t,i)=>`<button data-t="${i}" class="${i==tab?'on':''}">${t}</button>`).join('');
+ const views=[
+  ()=>`<form id="reg">${field('name','Patient name')}${field('age','Age','number')}${field('village','Village')}${field('mobile','Mobile (with 91)','tel')}<button>Register</button></form>`+db.map(r=>card(r)).join(''),
+  ()=>list(['REGISTERED'],r=>`<form class="lab" data-id="${r.id}">${field('cr','Creatinine mg/dL','number')}${field('hb','Hemoglobin g/dL','number')}${field('sugar','Fasting sugar','number')}${field('bp','Systolic BP','number')}<label><input type="checkbox" name="oral"> Oral lesion</label><button>Check risk</button></form>`)+'<h3>Waiting for doctor approval</h3>'+list(['AWAITING_DOCTOR'],r=>btn(r,'approve','Doctor approves referral')),
+  ()=>'<p><input id="code" placeholder="SETU-1001"> <button data-a="verify">Verify arrival</button></p>'+list(['REFERRED','OVERDUE_ESCALATED'],r=>`Priority pass code: <b>${r.id}</b><br>${btn(r,'pass','Show patient pass')}`),
+  ()=>list(['ARRIVED_VERIFIED'],r=>btn(r,'consult','Record consultation')),
+  ()=>list(['REFERRED','OVERDUE_ESCALATED'],r=>btn(r,'overdue','Simulate missed deadline')+`<select id="why-${r.id}"><option>Travel cost</option><option>Lost daily wages</option><option>No transport</option><option>Did not understand referral</option></select> `+btn(r,'call','Record follow-up call'))+'<h3>Back-referrals to the village clinic</h3>'+list(['CONSULTATION_COMPLETED'],()=>''),
+  ()=>'<iframe src="/?q='+encodeURIComponent(help)+'" title="SetuCare Support with memory"></iframe>'];
+ $('main').innerHTML=(tab<5?`<div class="stats"><div><b>${db.length}</b>referrals</div><div><b>${db.filter(r=>['ARRIVED_VERIFIED','CONSULTATION_COMPLETED'].includes(r.status)).length}</b>reached hospital</div><div><b>${db.filter(r=>r.status=='OVERDUE_ESCALATED').length}</b>overdue</div></div>`:'')+views[tab]()+(tab<5?'<p><button data-h="1">Get help with this screen</button></p>':'')}
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f));
+ if(f.id=='reg')db.push({id:'SETU-'+(1001+db.length),...v,status:'REGISTERED'});
+ else{const r=db.find(x=>x.id==f.dataset.id);Object.assign(r,risk(v),{status:'AWAITING_DOCTOR'})}save()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.t){tab=+b.dataset.t;draw();return}
+ if(b.dataset.h){help=tab==2?'The QR pass will not scan at Reception':'My records are not syncing on the '+TABS[tab]+' screen';tab=5;draw();return}
+ const a=b.dataset.a;if(!a)return;
+ if(a=='close'){$('#pass').remove();return}
+ if(a=='pass'){const p=db.find(x=>x.id==b.dataset.id),d=document.createElement('div');d.id='pass';
+  const msg=encodeURIComponent('SetuCare pass '+p.id+'. Department: '+p.dept+'. Show this at hospital reception.');
+  d.innerHTML=`<div class="ticket"><h2>Patient Priority Pass</h2><b>${esc(p.name)}</b><br>${p.id}, ${p.dept}<div id="qr"></div><p lang="te">ఆసుపత్రి రిసెప్షన్‌లో ఈ పాస్ చూపించండి.</p><a href="https://wa.me/${String(p.mobile||'').replace(/\D/g,'')}?text=${msg}" target="_blank">Send on WhatsApp</a> <button data-a="close">Close</button></div>`;
+  document.body.append(d);if(window.QRCode)new QRCode($('#qr'),{text:p.id,width:160,height:160});return}
+ const id=a=='verify'?$('#code').value.trim().toUpperCase():b.dataset.id,r=db.find(x=>x.id==id);
+ if(a=='verify'&&!(r&&['REFERRED','OVERDUE_ESCALATED'].includes(r.status))){b.textContent='No open referral with that code';return}
+ if(a=='approve'){r.status='REFERRED';r.due=Date.now()+14*864e5}
+ if(a=='call')(r.calls=r.calls||[]).push($('#why-'+r.id).value);
+ if(a=='verify')r.status='ARRIVED_VERIFIED';
+ if(a=='overdue')r.status='OVERDUE_ESCALATED';
+ if(a=='consult'){r.status='CONSULTATION_COMPLETED';r.note='Seen by specialist. Follow up at the village clinic in 2 weeks.'}
+ save()});
+draw();
+fetch('/api/referrals').then(r=>r.json()).then(x=>{if(x.length)db=x;let late=false;db.forEach(r=>{if(r.status=='REFERRED'&&r.due<Date.now()){r.status='OVERDUE_ESCALATED';late=true}});late?save():draw()}).catch(()=>{});
+</script></body></html>

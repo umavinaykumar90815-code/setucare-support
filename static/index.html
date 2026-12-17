@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SetuCare Support</title>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#102B3C;--teal:#087F73;--mint:#83F2C6;--cloud:#F1F5F9;--red:#DC2626}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 'Anek Latin',sans-serif;background:var(--cloud);color:var(--navy)}
+header{background:var(--navy);color:#fff;padding:12px 20px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}h1{margin:0 auto 0 0;font-size:24px}
+main{display:grid;grid-template-columns:3fr 2fr;gap:16px;padding:16px;max-width:1200px;margin:auto}@media(max-width:760px){main{grid-template-columns:1fr}}
+section{background:#fff;border-radius:10px;padding:16px}aside{background:var(--navy);color:#fff;border-radius:10px;padding:16px;overflow-wrap:anywhere}
+.log{height:55vh;overflow:auto}.msg{padding:8px 12px;border-radius:10px;margin:8px 0;max-width:85%;background:var(--cloud);white-space:pre-wrap}.user{margin-left:auto;background:var(--teal);color:#fff}
+button,select,input{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid var(--teal)}button{background:var(--teal);color:#fff;cursor:pointer}
+form{display:flex;gap:8px}form input{flex:1;min-width:0}meter{width:100%}del{color:var(--mint);text-decoration-color:var(--red);text-decoration-thickness:2px}
+.hand{border:2px solid var(--red);padding:10px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+</style><style>/*skin*/
+body{background:#EEF5F4}header{border-bottom:5px solid var(--mint);padding:18px max(20px,calc(50% - 584px))}h1{font-weight:800;font-size:30px}
+section,aside{border-radius:18px}section{border:1px solid #CFE0DD}
+.msg{border-radius:18px 18px 18px 4px;padding:10px 16px}.user{border-radius:18px 18px 4px 18px}
+aside h2{margin-top:0}aside h3{border-top:1px solid #31556A;padding-top:12px}aside ul{padding-left:18px}
+meter{height:16px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #D97706}
+.hand{background:#FEF2F2;margin-top:12px}
+</style></head><body><div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const h=React.createElement,{useState,useEffect}=React;
+const api=async(u,b)=>{const r=await fetch(u,b&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw Error('Server error '+r.status);return r.json()};
+function App(){
+const[id,setId]=useState('sunitha'),[on,setOn]=useState(true),[log,setLog]=useState([]),[mem,setMem]=useState(null),[text,setText]=useState(new URLSearchParams(location.search).get('q')||''),[busy,setBusy]=useState(false),[fix,setFix]=useState(null),[hand,setHand]=useState(null),[err,setErr]=useState('');
+useEffect(()=>{setLog([]);setFix(null);setHand(null);setErr('');api('/api/customers/'+id).then(setMem).catch(e=>setErr(e.message))},[id,on]);
+const send=async e=>{e.preventDefault();if(!text.trim()||busy)return;setBusy(true);setErr('');
+ try{const r=await api('/api/chat',{customer_id:id,message:text,use_memory:on,history:log});setLog([...log,{role:'user',content:text},{role:'assistant',content:r.reply}]);setMem(r.memory);setFix(r.fix_id);setHand(r.handoff);setText('')}catch(e){setErr(e.message)}setBusy(false)};
+const rate=async worked=>{try{setMem(await api('/api/feedback',{customer_id:id,fix_id:fix,worked}));setFix(null)}catch(e){setErr(e.message)}};
+const list=(a,strike)=>a.length?h('ul',null,a.map((x,i)=>h('li',{key:i},strike?h('del',null,x):x))):h('p',null,'Nothing yet.');
+return h(React.Fragment,null,
+h('header',null,h('h1',null,'SetuCare Support'),
+ h('select',{value:id,disabled:busy,onChange:e=>setId(e.target.value),'aria-label':'Customer'},h('option',{value:'sunitha'},'Sunitha (PHC nurse)'),h('option',{value:'ravi'},'Ravi (reception)')),
+ h('label',null,h('input',{type:'checkbox',checked:on,disabled:busy,onChange:e=>setOn(e.target.checked)}),' Memory on')),
+h('main',null,h('section',null,
+ h('div',{className:'log'},log.length?log.map((m,i)=>h('div',{key:i,className:'msg '+m.role},m.content)):h('p',null,'Try: “My records are stuck pending again.”')),
+ fix&&on&&h('p',null,'Did that fix it? ',h('button',{onClick:()=>rate(true)},'It worked'),' ',h('button',{onClick:()=>rate(false)},'It failed')),
+ h('form',{onSubmit:send},h('input',{value:text,onChange:e=>setText(e.target.value),placeholder:'Describe the problem','aria-label':'Message'}),h('button',{disabled:busy},busy?'Sending':'Send')),
+ err&&h('p',{role:'alert'},err),
+ hand&&h('div',{className:'hand'},h('b',null,'Handoff brief for human agent\n'),JSON.stringify(hand,null,2))),
+h('aside',null,!on?h('p',null,'Memory is off. The agent knows nothing about this customer.'):mem&&h(React.Fragment,null,
+ h('h2',null,'What the agent remembers'),h('p',null,mem.role,h('br'),'Source: '+mem.backend),
+ list(Object.entries(mem.env).map(([k,v])=>k.replace('_',' ')+': '+v)),
+ h('p',null,'Frustration '+mem.frustration+' of 10'),h('meter',{min:0,max:10,high:7,value:mem.frustration}),
+ h('p',null,'Repeat suggestions blocked (demo): '+mem.avoided),h('h3',null,'Failed fixes, never suggested again'),list(mem.failed,true),
+ h('h3',null,'Recalled for this message'),list(mem.recalled)))))}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>
